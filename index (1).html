@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UnMot</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f4f8;--cd:#fff;--tx:#111827;--mu:#6b7280;--bd:#e1e4ec;--m:#2446c8;--f:#d92d4a;--ok:#14915f}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1117;--cd:#171b24;--tx:#eef1f7;--mu:#97a0b3;--bd:#272d3a;--m:#7e9bff;--f:#ff7a92;--ok:#3fd09a}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,sans-serif;display:flex;justify-content:center;padding:20px}
+main{width:100%;max-width:480px}
+header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
+h1,.streak,.word{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:800;margin:0}
+h1{font-size:1.4rem}.sub{color:var(--mu);font-size:.85rem}
+.streak{font-size:2.6rem;line-height:1;text-align:right}
+.streak small{display:block;font:500 .8rem system-ui,sans-serif;color:var(--mu)}
+.steps{display:flex;gap:8px;list-style:none;padding:0;margin:0 0 14px}
+.steps li{flex:1;text-align:center;padding:6px;border:1px solid var(--bd);border-radius:10px;font-size:.85rem;color:var(--mu)}
+.steps .on{border-color:var(--m);color:var(--tx);font-weight:600}.steps .ok{background:var(--ok);border-color:var(--ok);color:var(--bg);font-weight:600}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:20px;margin-bottom:14px}
+.word{font-size:clamp(2.3rem,11vw,3.3rem);line-height:1.05;word-break:break-word}
+.word.m,.tag.m{color:var(--m)}.word.f,.tag.f{color:var(--f)}
+.tag{font-weight:600;font-size:.9rem}
+.row{margin-top:12px}.row b{display:block;font-size:.8rem;color:var(--mu);font-weight:600}
+.btn{font:inherit;font-size:.9rem;border:1px solid var(--bd);background:var(--cd);color:var(--tx);border-radius:10px;padding:6px 12px;cursor:pointer}
+.pri{background:var(--m);color:var(--bg);border-color:var(--m);font-weight:600;padding:10px 18px}
+.sen{display:block;width:100%;text-align:left;font:inherit;background:var(--bg);border:1px solid var(--bd);color:var(--tx);border-radius:10px;padding:10px 12px;margin-top:8px;cursor:pointer}
+.sen em{display:block;color:var(--mu);font-size:.9rem}
+.opt{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px;font-size:1rem}.opt.bad{opacity:.45;text-decoration:line-through}
+.pips{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:10px 0 14px}
+.pips i{height:8px;border-radius:4px;background:var(--bd)}.pips i.on{background:var(--ok)}
+input{width:100%;font:inherit;font-size:1.25rem;padding:12px;border:2px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);margin-bottom:10px}
+:focus-visible{outline:3px solid var(--m);outline-offset:2px}
+#acc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.msg{color:var(--f);min-height:1.5em}
+#pd{border-color:var(--ok)}#pd b{color:var(--ok);font-size:1.1rem}
+summary{cursor:pointer;font-weight:600}#chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}#hist{color:var(--mu)}
+.chip.on{background:var(--m);color:var(--bg);border-color:var(--m)}
+</style></head><body><main>
+<header><div><h1>UnMot</h1><div class="sub" id="wn"></div></div><div class="streak"><span id="st">0</span><small>day streak, best <span id="bs">0</span></small></div></header>
+<ol class="steps" id="steps"></ol>
+<section class="card">
+ <div id="pos" class="tag"></div>
+ <h2 id="w" class="word"></h2>
+ <div class="row"><span id="p"></span> <button class="btn" id="hear">Listen</button></div>
+ <div class="row" id="e" style="font-size:1.15rem"></div>
+ <div class="row" id="x" style="color:var(--mu)"></div>
+ <div class="row"><b id="sh"></b><div id="ss"></div></div>
+</section>
+<section class="card" id="pq" hidden><b id="qn"></b><div id="qq" style="font-size:1.1rem;margin-top:6px"></div><div id="qo"></div><div class="msg" id="qm" role="status"></div></section>
+<section class="card" id="pt" hidden>
+ <b>Type it out: <span id="cnt"></span></b>
+ <div class="pips" id="pips"></div>
+ <input id="in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="fr" aria-label="Type the word">
+ <div id="acc"></div><div class="msg" id="msg" role="status"></div>
+ <button class="btn pri" id="go">Check</button>
+</section>
+<section class="card" id="pd" hidden><b>Streak saved.</b><br>You finished today's word. Tap the sentences above to keep practising, and come back tomorrow for a new one.</section>
+<details class="card"><summary>My words (<span id="n"></span>)</summary><div id="chips"></div><div id="hist"></div></details>
+</main>
+<script>
+// WORDS: one per line -> word|n,v,a,d|extra|pronunciation|meaning|fr1|en1|fr2|en2|fr3|en3
+// extra: nouns m or f, verbs the "je" form, adjectives the feminine form, adverbs empty.
+const RAW=`le chat|n|m|luh shah|the cat|Le chat dort sur le lit.|The cat sleeps on the bed.|J'ai un chat noir.|I have a black cat.|Le chat boit du lait.|The cat drinks milk.
+manger|v|je mange|mahn-ZHAY|to eat|Je mange une pomme.|I eat an apple.|Nous mangeons à midi.|We eat at noon.|Qu'est-ce que tu manges?|What are you eating?
+grand|a|grande|grahn|big, tall|Mon frère est grand.|My brother is tall.|Elle a une grande maison.|She has a big house.|Ce n'est pas très grand.|It isn't very big.
+toujours|d||too-ZHOOR|always|Il est toujours en retard.|He is always late.|Je pense toujours à toi.|I always think of you.|Tu as toujours raison.|You are always right.
+la maison|n|f|lah meh-ZOHN|the house|J'habite dans une petite maison.|I live in a small house.|La maison est près de la mer.|The house is near the sea.|Nous rentrons à la maison.|We are going home.
+parler|v|je parle|par-LAY|to speak|Je parle un peu français.|I speak a little French.|Elle parle très vite.|She speaks very fast.|Vous parlez anglais?|Do you speak English?
+petit|a|petite|puh-TEE|small|Le chien est petit.|The dog is small.|C'est une petite ville.|It is a small town.|Un petit café, s'il vous plaît.|A small coffee, please.
+souvent|d||soo-VAHN|often|Je lis souvent le soir.|I often read in the evening.|Il pleut souvent ici.|It often rains here.|Nous voyons souvent nos amis.|We often see our friends.
+le pain|n|m|luh pan|bread|Je mange du pain.|I eat some bread.|Le pain est chaud.|The bread is warm.|J'achète du pain le matin.|I buy bread in the morning.
+aimer|v|j'aime|ay-MAY|to like, to love|J'aime la musique.|I love music.|Elle aime danser.|She likes to dance.|Nous aimons ce film.|We like this film.
+beau|a|belle|boh|beautiful|Quel beau jour!|What a beautiful day!|Elle est très belle.|She is very beautiful.|C'est un beau livre.|It's a beautiful book.
+vite|d||veet|quickly, fast|Il court vite.|He runs fast.|Le temps passe vite.|Time passes quickly.|Parle plus lentement, mais pas trop vite.|Speak more slowly, but not too fast.
+l'eau|n|f|loh|water|Je bois de l'eau.|I drink water.|L'eau est froide.|The water is cold.|Il y a de l'eau dans le verre.|There is water in the glass.
+aller|v|je vais|a-LAY|to go|Je vais à l'école.|I go to school.|Nous allons au parc.|We are going to the park.|Comment vas-tu?|How are you?
+bon|a|bonne|bohn|good|Ce café est bon.|This coffee is good.|C'est une bonne idée.|It's a good idea.|Bon appétit!|Enjoy your meal!
+bien|d||byan|well|Je vais bien, merci.|I am doing well, thanks.|Tu parles bien français.|You speak French well.|Ça marche bien.|It works well.
+la vie|n|f|lah VEE|life|La vie est belle.|Life is beautiful.|C'est la vie!|That's life!|J'aime ma vie ici.|I like my life here.
+avoir|v|j'ai|a-VWAHR|to have|J'ai un chien.|I have a dog.|Tu as faim?|Are you hungry?|Elle a vingt ans.|She is twenty years old.
+nouveau|a|nouvelle|noo-VOH|new|J'ai un nouveau téléphone.|I have a new phone.|C'est une nouvelle ville.|It's a new city.|Quoi de nouveau?|What's new?
+maintenant|d||man-tuh-NAHN|now|Je dors maintenant.|I'm sleeping now.|Qu'est-ce que tu fais maintenant?|What are you doing now?|Maintenant, c'est ton tour.|Now it's your turn.
+le livre|n|m|luh LEEV-ruh|the book|Ce livre est long.|This book is long.|Je lis un livre.|I am reading a book.|Où est mon livre?|Where is my book?
+voir|v|je vois|VWAHR|to see|Je vois la mer.|I see the sea.|Tu vois l'oiseau?|Do you see the bird?|On se voit demain.|See you tomorrow.
+rapide|a|rapide|ra-PEED|fast|Ce train est rapide.|This train is fast.|Elle est très rapide.|She is very fast.|Une voiture rapide.|A fast car.
+peut-être|d||puh-TETR|maybe|Peut-être demain.|Maybe tomorrow.|Il viendra peut-être.|He may come.|Peut-être que tu as raison.|Maybe you are right.
+la rue|n|f|lah rü|the street|La rue est calme.|The street is quiet.|Je traverse la rue.|I cross the street.|Il y a un café dans cette rue.|There is a café on this street.
+vouloir|v|je veux|voo-LWAHR|to want|Je veux un café.|I want a coffee.|Tu veux venir?|Do you want to come?|Ils veulent partir.|They want to leave.
+content|a|contente|kon-TAHN|happy, glad|Je suis content.|I am happy.|Elle est contente de te voir.|She is glad to see you.|Nous sommes très contents.|We are very happy.
+ici|d||ee-SEE|here|Je suis ici.|I am here.|Viens ici!|Come here!|Il fait froid ici.|It is cold here.
+le jour|n|m|luh ZHOOR|the day|Il y a sept jours dans une semaine.|There are seven days in a week.|Je travaille tous les jours.|I work every day.|Quel jour sommes-nous?|What day is it?
+dire|v|je dis|DEER|to say, to tell|Je dis la vérité.|I tell the truth.|Que dis-tu?|What are you saying?|Elle dit bonjour.|She says hello.
+difficile|a|difficile|dee-fee-SEEL|difficult|Le français est difficile.|French is difficult.|C'est une question difficile.|It's a difficult question.|Ce n'est pas difficile.|It's not difficult.
+très|d||tray|very|Je suis très fatigué.|I am very tired.|C'est très bon.|It's very good.|Il est très gentil.|He is very kind.
+la nuit|n|f|lah NWEE|the night|Bonne nuit!|Good night!|La nuit, il fait froid.|At night it is cold.|Je dors bien la nuit.|I sleep well at night.
+pouvoir|v|je peux|poo-VWAHR|to be able to, can|Je peux t'aider.|I can help you.|Tu peux venir demain?|Can you come tomorrow?|Nous ne pouvons pas partir.|We cannot leave.
+fatigué|a|fatiguée|fa-tee-GAY|tired|Je suis fatigué ce soir.|I am tired tonight.|Elle est très fatiguée.|She is very tired.|Tu as l'air fatigué.|You look tired.
+déjà|d||day-ZHA|already|J'ai déjà mangé.|I have already eaten.|Tu es déjà là?|You are here already?|Il est déjà tard.|It's already late.
+le cœur|n|m|luh KUHR|the heart|Mon cœur bat vite.|My heart beats fast.|Elle a bon cœur.|She has a good heart.|Je t'aime de tout mon cœur.|I love you with all my heart.
+savoir|v|je sais|sa-VWAHR|to know (a fact)|Je sais la réponse.|I know the answer.|Tu sais nager?|Do you know how to swim?|Je ne sais pas.|I don't know.
+heureux|a|heureuse|uh-RUH|happy|Je suis heureux ici.|I am happy here.|Elle est heureuse aujourd'hui.|She is happy today.|Un enfant heureux.|A happy child.
+aujourd'hui|d||oh-zhoor-DWEE|today|Aujourd'hui, il fait beau.|Today the weather is nice.|Je travaille aujourd'hui.|I am working today.|Qu'est-ce que tu fais aujourd'hui?|What are you doing today?`;
+const W=RAW.trim().split("\n").map(l=>{const a=l.split("|");return{fr:a[0],pos:a[1],x:a[2],p:a[3],en:a[4],s:[[a[5],a[6]],[a[7],a[8]],[a[9],a[10]]]}});
+const POS={n:"Noun",v:"Verb",a:"Adjective",d:"Adverb"};
+
+const $=i=>document.getElementById(i),K="unmot",
+D=o=>{const d=new Date();d.setDate(d.getDate()+o);return d.toLocaleDateString("en-CA")},
+N=v=>v.trim().toLowerCase().replace(/’/g,"'").replace(/\s+/g," "),
+shuf=a=>[...a].sort(()=>Math.random()-.5);
+let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+S=Object.assign({streak:0,best:0,last:"",learned:0,typed:0,q:0,seen:[0,0,0],day:""},S);
+if(S.last!==D(0)&&S.last!==D(-1))S.streak=0;
+if(S.day!==D(0)){S.day=D(0);S.typed=0;S.q=0;S.seen=[0,0,0]}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const isDone=()=>S.last===D(0),idx=()=>(S.learned-(isDone()?1:0))%W.length,cur=()=>W[idx()];
+const say=t=>{try{const u=new SpeechSynthesisUtterance(t);u.lang="fr-FR";u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+
+let QC=null,F="all";
+function quiz(w,k,key){
+ const o=W.filter(x=>x!==w),sp=o.filter(x=>x.pos==w.pos);let q,a,c;
+ if(k==0){q=`What does “${w.fr}” mean?`;a=w.en;c=o.map(x=>x.en)}
+ else if(w.pos=="n"){return{key,q:`Is “${w.fr}” masculine or feminine?`,a:w.x=="m"?"masculine":"feminine",o:["masculine","feminine"]}}
+ else if(w.pos=="d"){q=`Which adverb means “${w.en}”?`;a=w.fr;c=sp.map(x=>x.fr)}
+ else if(w.pos=="a"){q=`What is the feminine form of “${w.fr}”?`;a=w.x;c=sp.map(x=>x.x)}
+ else{q=`Which is the “je” form of “${w.fr}”?`;a=w.x;c=sp.map(x=>x.x)}
+ return{key,q,a,o:shuf([a,...shuf([...new Set(c.filter(v=>v!==a))]).slice(0,3)])};
+}
+function render(){
+ const done=isDone(),w=cur(),seen=S.seen.reduce((a,b)=>a+b,0),step=done?3:seen<3?0:S.q<2?1:2,n=done?10:S.typed;
+ $("st").textContent=S.streak;$("bs").textContent=S.best;
+ $("wn").textContent=`Word ${idx()+1} of ${W.length}`;
+ $("steps").innerHTML=["Learn","Quiz","Type"].map((t,i)=>`<li class="${step>i?"ok":step==i?"on":""}">${i+1}. ${t}</li>`).join("");
+ const g=w.pos=="n"?w.x:"o";
+ $("pos").textContent=POS[w.pos];$("pos").className="tag "+g;
+ $("w").textContent=w.fr;$("w").className="word "+g;
+ $("p").textContent=w.p;$("e").textContent=w.en;
+ $("x").textContent=w.pos=="n"?(w.x=="m"?"Masculine (m)":"Feminine (f)"):w.pos=="a"?"Feminine form: "+w.x:w.pos=="v"?"Je form: "+w.x:"";
+ $("sh").textContent=step==0?`Tap each sentence to hear it and see the translation (${seen}/3)`:"In a sentence";
+ $("ss").innerHTML=w.s.map((s,i)=>`<button class="sen" data-i="${i}">${s[0]}<em ${S.seen[i]||done?"":"hidden"}>${s[1]}</em></button>`).join("");
+ $("pq").hidden=step!=1;$("pt").hidden=step!=2;$("pd").hidden=step!=3;
+ if(step==1){const key=S.learned+"-"+S.q;if(!QC||QC.key!=key)QC=quiz(w,S.q,key);
+  $("qn").textContent=`Quiz: question ${S.q+1} of 2`;$("qq").textContent=QC.q;$("qm").textContent="";
+  $("qo").innerHTML=QC.o.map(o=>`<button class="btn opt">${o}</button>`).join("")}
+ $("cnt").textContent=n+" / 10";
+ $("pips").innerHTML=Array.from({length:10},(_,i)=>`<i class="${i<n?"on":""}"></i>`).join("");
+ $("n").textContent=S.learned;hist();
+}
+function hist(){
+ $("chips").innerHTML=[["all","All"],["n","Nouns"],["v","Verbs"],["a","Adjectives"],["d","Adverbs"]].map(([k,t])=>`<button class="btn chip ${F==k?"on":""}" data-k="${k}">${t}</button>`).join("");
+ $("hist").innerHTML=W.slice(0,Math.min(S.learned,W.length)).filter(x=>F=="all"||x.pos==F).map(x=>`<div>${x.fr}: ${x.en}</div>`).join("")||"Nothing here yet.";
+}
+$("chips").onclick=e=>{const k=e.target.dataset.k;if(k){F=k;hist()}};
+$("hear").onclick=()=>say(cur().fr);
+$("ss").onclick=e=>{const b=e.target.closest(".sen");if(!b)return;const i=+b.dataset.i;say(cur().s[i][0]);if(!isDone()&&!S.seen[i]){S.seen[i]=1;save();render()}else b.querySelector("em").hidden=false};
+$("qo").onclick=e=>{const b=e.target.closest(".opt");if(!b)return;
+ if(b.textContent==QC.a){S.q++;save();render()}else{b.classList.add("bad");b.disabled=true;$("qm").textContent="Not quite. Try another answer."}};
+function chk(){
+ const w=cur(),i=$("in");
+ if(N(i.value)===N(w.fr)){
+  S.typed++;i.value="";$("msg").textContent="";
+  const fin=S.typed>=10;
+  if(fin){S.streak++;S.best=Math.max(S.best,S.streak);S.last=D(0);S.learned++}
+  save();render();
+  if(fin&&!matchMedia("(prefers-reduced-motion:reduce)").matches)$("st").animate([{transform:"scale(1.7)"},{transform:"scale(1)"}],{duration:600,easing:"ease-out"});
+ }else $("msg").textContent="Not quite. Check the spelling and accents.";
+ i.focus();
+}
+$("go").onclick=chk;
+$("in").onkeydown=e=>{if(e.key=="Enter")chk()};
+$("in").onpaste=e=>e.preventDefault();
+$("acc").innerHTML=[..."éèêàâçîôùû"].map(c=>`<button class="btn" data-c="${c}">${c}</button>`).join("");
+$("acc").onclick=e=>{const c=e.target.dataset.c;if(c){$("in").value+=c;$("in").focus()}};
+save();render();
+</script></body></html>
